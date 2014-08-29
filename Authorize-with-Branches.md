@@ -1,52 +1,88 @@
 ## Background
 
-Typically you'll only need to authorize an particular action by the currently authenticated user and their role.  
-In the event that you need to authorize by an additional criteria like a store branch for example, canner can help.
+Typically you'll only need to authorize a particular action by the currently authenticated user and
+their role.  That's not always the case though.  For [Kennel Captain](http://www.kennelcaptain.com) we needed to also authorize
+things by a particular store branch.
 
-An example of this use case is for an app that manages different store branches or locations.  You may have a user that is a manager of one particular store location and as a manager they have access to sensitive information about that store. 
+For example each branch has report that includes detailed sales information.  Each branch is
+also independently owned and operated.  The manager of the Pittsburgh branch is only permitted to
+view the sales information at his branch.  That same manager is allowed to view staff schedules and
+inventory in the Cranberry branch though, just not the detailed sales report.
 
-You may not want that user to have the same access at another store. So now your authorization gets a little more complicated.
-
-Instead of answering the question: 
+With a traditional authorization library you only really get to answer the question:
 
 _Can the current user access the sales report?_
 
-You're answering the question:
+This isn't enough.  The current user has a manager role, but not for all the branches.
+You could create a new role.  pittsburgh_manager maybe?  But now any time a new branch is
+created you have to create a new set of rules for the new role.
 
-_Can the current user access the sales report for location x?_
+We needed an authorization solution that answers this question:
 
-## Feeding Canner your Branch
+_Can the current user access the sales report for the Pittsburgh branch?_
 
-When you install canner the generator will create a `base_policy` for you.
-This base policy accounts for a branch in its initializer.  
+Canner supports this requirement.  You don't have to use it, but its there if you do.
 
-Canner assumes your controller ( more than likely in your application_controller ) has a method named 
-`current_branch`.  This is similar to the current_user concept which you've likely seen before.
+### Feeding Canner your Branch
 
-That's all you need to do to prepare canner to handle branches within your app.  
+If you do need to use the authorization by branch functionality you'll need to supply
+canner with the branch that is currently in use.
 
-If you have a different controller method that handles your current branch you can override the `canner_branch`
-method in your controller.
+For [Kennel Captain](http://www.kennelcaptain.com) we have a current_branch method in the
+application_controller similar to current_user.
+We then give users who have the proper permissions, the ability to change the branch.
 
-```  
-  def canner_branch
-    Store.find_by_location(@current_user.location)
-  end
+All you need to do is tell canner how to get your current branch.  If you're like us and have
+a current_branch method in your application_controller then you can turn on the TV and plop down 
+on the couch because you're done!  
+
+If your method is different, maybe it's called `current_location`, then you'll need to override the
+`canner_branch` method.
+
+```ruby
+def canner_branch
+  Store.find_by_location(@current_user.location)
+end
 ```
 
-## Answering the Authorization Question
+This can be done in the application controller or in a specific controller if you need to.
 
-There are two ways you might want to answer this question.  
-The first is in the form of a scope.  An example for this case would be if you wanted to limit 
-a list of orders for a particular store branch.
+### Answering the Authorization Question
 
-Lets assume you have an Order model.  The first thing you'll do is generate the canner policy for this model:
+Now that canner knows how to find which branch its dealing with, and which user ( through current_user )
+its time to start creating some authorization rules.
 
-`rails g canner:policy order`
+There are 2 main ways you'll want to authorize by user and branch.
 
-In the generated OrderPolicy class you'll notice this method is stubbed for you by default: 
+The first is limiting objects based on the user and branch.  
+The second is preventing access to a controller action based on the user and branch.
 
-```  
+## Canner Scope
+
+An example of when you might use a canner_scope is if you wanted to Orders index action to  
+only list the orders for the currently selected store branch.
+
+Lets work this one through.  You have an Order model, and an Orders Controller.
+Typically you would write the active record query that suits your needs and move on.
+
+The problem with that is when you need the same thing in another part of the app you have
+to duplicated it.  
+
+We all try to avoid that when we can.  That's why scopes exist.  
+
+In the case of authorization though you want to keep all the logic used for authorization in
+one place.  
+Then you can use canner any time you want deal with authorization and know its consistent.
+
+In canner that one consistent place is the Policy.  Lets start by creating on for our Order model:
+
+```ruby 
+rails g canner:policy order
+```
+
+In the generated OrderPolicy class you'll notice this method is stubbed for you by default:
+
+```ruby
   def canner_scope
     case @method
     when :index
@@ -59,7 +95,7 @@ In the generated OrderPolicy class you'll notice this method is stubbed for you 
 
 The following will ensure only the orders for the current branch are displayed.
 
-```  
+```ruby
   def canner_scope
     case @method
     when :index
@@ -70,8 +106,8 @@ The following will ensure only the orders for the current branch are displayed.
   end
 ```
 
-Or maybe you want to display only the Orders the current user has created in the current branch: 
-```  
+Or maybe you want to display only the Orders the current user has created in the current branch:
+```ruby
   def canner_scope
     case @method
     when :index
@@ -84,16 +120,21 @@ Or maybe you want to display only the Orders the current user has created in the
 
 To use this authorization scope you'll include this in your OrdersController's index action.
 
-` @orders = canner_scope(:index, :order) `
+```ruby 
+@orders = canner_scope(:index, :order)
+```
 
-Another way you'll need to answer the authorization question is by preventing access to a particular action all together.
+# Can?
+
+The second way you might want to authorize by both the user and branch by preventing access to a particular
+controller action all together.
 
 Lets take the same model and policy as above.  This time we want to prevent certain users from placing orders.
 Maybe we have a banned list of problem customers... the ones who aren't always right.
 
-In this case we'll complete the can? method.  The generator will build the following for you:
+In this case we'll complete the `can?` method.  The generator has built the following for you:
 
-```
+```ruby
   def can?
     case @method
     when :index
@@ -104,12 +145,12 @@ In this case we'll complete the can? method.  The generator will build the follo
   end
 ```
 
-Lets make this a little more useful 
+Lets make this a little more useful.
 
-````
+````ruby
   def can?
     case @method
-    when :new
+    when :new, :create
       @current_user.banned?(@current_branch) ? false : true
     else
       false
@@ -117,12 +158,12 @@ Lets make this a little more useful
   end
 ```
 
-Now if a user attempts to create a new order at a branch they have been banned from we can display
-a polite message letting them know they no longer have access to do so. 
+Now if a user attempts to create a new order at a branch they have been banned from, we can display
+a polite message letting them know they no longer have access to do so.
 
 More commonly you'll use this method to determine what actions a user can hit by role like this:
 
-```
+```ruby
   def can?
     case @method
     when :edit, :update, :destroy
@@ -135,7 +176,8 @@ More commonly you'll use this method to determine what actions a user can hit by
   end
 ```
 
-If you have complicated rules and several actions you might get more creative with your can? method.  
+If you have complicated rules and several actions you might get more creative with your `can?` method.
+If its simple though keep it simple.  A simple case statement works fine for most cases.
 
 Canner intentionally doesn't provide any magic for the authorization policies.  Its better to be able to clearly
 see what is going on and not taken by surprise later.
