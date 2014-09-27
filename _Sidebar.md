@@ -1,0 +1,5 @@
+* [Authorize with branch locations](https://github.com/jacklin10/canner/wiki/Authorize-with-Branches)
+* [Authorizing without branch locations](https://github.com/jacklin10/canner/wiki/No-Branches)
+* [Overriding Fetching of Roles](https://github.com/jacklin10/canner/wiki/Feed-Roles)
+* [Authorize non standard actions](https://github.com/jacklin10/canner/wiki/Actions)
+* [Testing](https://github.com/jacklin10/canner/wiki/Testing)
