@@ -26,7 +26,6 @@ All of you policies will inherit from this Policy.  It does look for the branch 
 use it the branch will be safely ignored and you can go about your business.
 
 If you aren't using the branch authorization feature then you don't really need to do anything.  
-Just don't remove the current_branch parameter.  It'll be gracefully ignored.  
 
 Your model policies don't need to change either.  You just continue writing your `can?` method 
 like you would in any other auth solution.
@@ -35,7 +34,7 @@ like you would in any other auth solution.
   def can?
     case @method
     when :index
-      @current_user.has_role?(:basic)
+      has_role?(:basic)
     else
       false
     end
