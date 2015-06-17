@@ -59,8 +59,7 @@ The second is preventing access to a controller action based on the user and bra
 
 ## Canner Scope
 
-An example of when you might use a canner_scope is if you wanted to Orders index action to  
-only list the orders for the currently selected store branch.
+An example of when you might use a canner_scope is if you wanted the Orders index action to only list the orders for the currently selected store branch.
 
 Lets work this one through.  You have an Order model, and an Orders Controller.
 Typically you would write the active record query that suits your needs and move on.
