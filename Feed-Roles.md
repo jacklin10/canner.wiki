@@ -56,7 +56,7 @@ You can still use the generator to build new policies for you but you'll want to
 rails g canner:policy Order --parent BasePolicy
 ```
 
-Since [Kennel Captain](http://www.kennelcaptain.com) is using the branch authorization feature
+Since my project is using the branch authorization feature
 it needs to override the fetch_roles method as described above.
 We have a Permissions object that contains the users role at a specific branch so our
 `fetch_roles` implementation is something like:
