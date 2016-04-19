@@ -1,7 +1,7 @@
 ## Background
 
 Typically you'll only need to authorize a particular action by the currently authenticated user and
-their role.  That's not always the case though.  For [Kennel Captain](http://www.kennelcaptain.com) we needed to also authorize
+their role.  That's not always the case though.  For my project I needed to also authorize
 things by a particular store branch.
 
 For example each branch has report that includes detailed sales information.  Each branch is
@@ -28,7 +28,7 @@ Canner supports this requirement.  You don't have to use it, but its there if yo
 If you do need to use the authorization by branch functionality you'll need to supply
 canner with the branch that is currently in use.
 
-For [Kennel Captain](http://www.kennelcaptain.com) we have a current_branch method in the
+For my project I have a current_branch method in the
 application_controller similar to current_user.
 We then give users who have the proper permissions, the ability to change the branch.
 
