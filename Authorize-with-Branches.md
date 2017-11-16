@@ -21,6 +21,15 @@ We needed an authorization solution that answers this question:
 
 _Can the current user access the sales report for the Pittsburgh branch?_
 
+Another example where I've used this canner feature is was for a centralized user role management app. 
+The app tracks all of your company's users and what roles they have for each app. 
+
+For this case you want to know:  
+
+_Does Joe have admin for application A?_
+instead of the standard 
+_Does Joe have admin access?_
+
 Canner supports this requirement.  You don't have to use it, but its there if you do.
 
 ### Feeding Canner your Branch
